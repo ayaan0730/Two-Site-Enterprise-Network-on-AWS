@@ -1,6 +1,6 @@
-# Two-Site Enterprise Infrastructure on AWS
+﻿# Two-Site Enterprise Infrastructure on AWS
 
-![CI](https://github.com/ayaan0730/two-site-enterprise-aws/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/ayaan0730/Two-Site-Enterprise-Network-on-AWS/actions/workflows/ci.yml/badge.svg)
 
 Two simulated company offices built on AWS, connected by an encrypted **WireGuard site-to-site VPN**, set up automatically, running a **containerized internal API**, and **monitored from the other office**. Everything is Infrastructure as Code.
 
