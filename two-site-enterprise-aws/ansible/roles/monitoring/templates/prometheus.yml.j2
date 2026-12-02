@@ -1,0 +1,31 @@
+# {{ ansible_managed }}
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Host metrics from every server in BOTH sites.
+  # Site A targets are reached through the WireGuard tunnel.
+  - job_name: node
+    static_configs:
+{% for host in groups['all'] %}
+      - targets: ["{{ hostvars[host].private_ip }}:9100"]
+        labels:
+          host: "{{ host }}"
+          site: "site-{{ host[-1] }}"
+{% endfor %}
+
+  # Application metrics from the FastAPI service in Site A.
+  - job_name: employee-api
+    metrics_path: /metrics
+    static_configs:
+{% for host in groups['app'] %}
+      - targets: ["{{ hostvars[host].private_ip }}:{{ app_port }}"]
+        labels:
+          host: "{{ host }}"
+          site: "site-{{ host[-1] }}"
+{% endfor %}

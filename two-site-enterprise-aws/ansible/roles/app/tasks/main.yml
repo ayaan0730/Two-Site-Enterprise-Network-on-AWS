@@ -1,0 +1,40 @@
+---
+- name: Create the application directory
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy the application source
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../app/{{ item }}"
+    dest: "{{ app_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - main.py
+    - requirements.txt
+    - Dockerfile
+    - docker-compose.yml
+    - .dockerignore
+
+- name: Build and start the container
+  ansible.builtin.command: docker compose up -d --build
+  args:
+    chdir: "{{ app_dir }}"
+  register: app_compose_up
+  changed_when: >-
+    'Started' in app_compose_up.stderr or 'Recreated' in app_compose_up.stderr
+    or 'Created' in app_compose_up.stderr
+
+- name: Wait until the API answers on /health
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ app_port }}/health"
+    status_code: 200
+  register: app_health
+  retries: 10
+  delay: 3
+  until: app_health.status == 200

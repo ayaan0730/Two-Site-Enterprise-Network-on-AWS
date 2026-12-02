@@ -1,0 +1,13 @@
+services:
+  api:
+    build: .
+    image: employee-directory-api:latest
+    container_name: employee-api
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

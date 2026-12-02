@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+[Unit]
+Description=NAT and forwarding rules for the site gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nat-gateway.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

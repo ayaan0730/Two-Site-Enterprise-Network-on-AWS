@@ -1,0 +1,13 @@
+---
+wg_port: 51820
+app_port: 8000
+app_dir: /opt/employee-api
+monitoring_dir: /opt/monitoring
+
+prometheus_image: prom/prometheus:v2.55.1
+grafana_image: grafana/grafana:11.3.1
+prometheus_retention: 7d
+
+# Never hard-code passwords. Set it before running the playbook:
+#   export GRAFANA_ADMIN_PASSWORD='a-strong-password'
+grafana_admin_password: "{{ lookup('ansible.builtin.env', 'GRAFANA_ADMIN_PASSWORD') | default('change-me-now', true) }}"

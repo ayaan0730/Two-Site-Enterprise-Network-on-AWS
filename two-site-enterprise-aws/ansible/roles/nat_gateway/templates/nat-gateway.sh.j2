@@ -1,0 +1,31 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Turns this gateway into a NAT instance and a controlled router.
+#   - Private servers reach the internet through this host (MASQUERADE).
+#   - Traffic to the other site is NOT masqueraded, so real source IPs
+#     are kept across the VPN tunnel.
+#   - Forwarding is allowed only between the two office networks and
+#     from this office to the internet; everything else is dropped.
+set -eu
+
+WAN_IF="{{ ansible_default_ipv4.interface }}"
+LOCAL_CIDR="{{ local_cidr }}"
+PEER_CIDR="{{ peer_cidr }}"
+
+add_rule() {
+  # Add the rule only if it is not already present (safe to run many times).
+  iptables -C "$@" 2>/dev/null || iptables -A "$@"
+}
+
+add_nat_rule() {
+  iptables -t nat -C "$@" 2>/dev/null || iptables -t nat -A "$@"
+}
+
+# NAT: this office -> internet
+add_nat_rule POSTROUTING -s "$LOCAL_CIDR" ! -d "$PEER_CIDR" -o "$WAN_IF" -j MASQUERADE
+
+# Forwarding policy
+add_rule FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+add_rule FORWARD -s "$LOCAL_CIDR" -j ACCEPT
+add_rule FORWARD -s "$PEER_CIDR" -d "$LOCAL_CIDR" -j ACCEPT
+iptables -P FORWARD DROP

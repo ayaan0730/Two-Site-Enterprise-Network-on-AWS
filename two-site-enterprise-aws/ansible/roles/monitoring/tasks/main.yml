@@ -1,0 +1,67 @@
+---
+- name: Create monitoring directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ monitoring_dir }}"
+    - "{{ monitoring_dir }}/grafana"
+
+- name: Write the Prometheus scrape configuration (targets in both sites)
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ monitoring_dir }}/prometheus.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart monitoring stack
+
+- name: Write the Docker Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ monitoring_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart monitoring stack
+
+- name: Store the Grafana admin password in a root-only env file
+  ansible.builtin.copy:
+    dest: "{{ monitoring_dir }}/.env"
+    content: "GRAFANA_ADMIN_PASSWORD={{ grafana_admin_password }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart monitoring stack
+
+- name: Copy Grafana provisioning (datasource and dashboard)
+  ansible.builtin.copy:
+    src: grafana/
+    dest: "{{ monitoring_dir }}/grafana/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  notify: Restart monitoring stack
+
+- name: Start Prometheus and Grafana
+  ansible.builtin.command: docker compose up -d
+  args:
+    chdir: "{{ monitoring_dir }}"
+  register: monitoring_up
+  changed_when: >-
+    'Started' in monitoring_up.stderr or 'Recreated' in monitoring_up.stderr
+    or 'Created' in monitoring_up.stderr
+
+- name: Wait until Prometheus is ready
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9090/-/ready
+    status_code: 200
+  register: monitoring_prom_ready
+  retries: 15
+  delay: 4
+  until: monitoring_prom_ready.status == 200

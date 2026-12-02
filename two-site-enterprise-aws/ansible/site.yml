@@ -1,0 +1,30 @@
+---
+# Order matters: the gateways come first because they are also the NAT
+# for the private servers - without them the private servers have no internet.
+
+- name: Configure VPN and NAT gateways
+  hosts: gateways
+  become: true
+  roles:
+    - common
+    - nat_gateway
+    - wireguard
+
+- name: Baseline and Docker on private servers
+  hosts: private
+  become: true
+  roles:
+    - common
+    - docker
+
+- name: Deploy the FastAPI application (Site A)
+  hosts: app
+  become: true
+  roles:
+    - app
+
+- name: Deploy Prometheus and Grafana (Site B)
+  hosts: monitoring
+  become: true
+  roles:
+    - monitoring

@@ -1,0 +1,41 @@
+# ---- Terraform: state files contain IPs and resource details. NEVER commit. ----
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+*.tfplan
+
+# ---- Generated Ansible inventory (real IPs) ----
+ansible/inventory/hosts.ini
+
+# ---- Keys and secrets: NEVER commit ----
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+*.pub
+wg0.conf
+.env
+secrets.yml
+vault-pass*
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# ---- OS / editors ----
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,16 @@
+# {{ ansible_managed }}
+# Site-to-site tunnel: {{ inventory_hostname }} <-> {{ wg_peer }}
+
+[Interface]
+Address = {{ wg_address }}/24
+ListenPort = {{ wg_port }}
+# Load the private key from its own file so it is never stored in this config.
+PostUp = wg set %i private-key /etc/wireguard/private.key
+
+[Peer]
+# {{ wg_peer }}
+PublicKey = {{ hostvars[wg_peer].wireguard_public_key }}
+Endpoint = {{ hostvars[wg_peer].ansible_host }}:{{ wg_port }}
+# Traffic for the other office network is sent into the tunnel.
+AllowedIPs = {{ hostvars[wg_peer].wg_address }}/32, {{ peer_cidr }}
+PersistentKeepalive = 25

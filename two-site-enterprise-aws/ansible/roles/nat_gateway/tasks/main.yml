@@ -1,0 +1,37 @@
+---
+- name: Enable IPv4 forwarding (needed for NAT and the VPN)
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-ip-forward.conf
+    content: "net.ipv4.ip_forward = 1\n"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply sysctl
+
+- name: Install the NAT and forwarding firewall script
+  ansible.builtin.template:
+    src: nat-gateway.sh.j2
+    dest: /usr/local/sbin/nat-gateway.sh
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart nat-gateway
+
+- name: Install the systemd service that applies the rules on every boot
+  ansible.builtin.template:
+    src: nat-gateway.service.j2
+    dest: /etc/systemd/system/nat-gateway.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nat-gateway
+
+- name: Apply handlers now so forwarding works before the next roles run
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start the NAT gateway service
+  ansible.builtin.systemd_service:
+    name: nat-gateway
+    state: started
+    enabled: true
+    daemon_reload: true
